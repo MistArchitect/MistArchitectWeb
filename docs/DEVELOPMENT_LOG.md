@@ -4,6 +4,76 @@ This log is written for both human developers and future coding agents. Keep ent
 short, dated, and implementation-oriented so the next contributor can understand what
 changed, why it changed, how it was checked, and what remains open.
 
+## 2026-11-16 / Project Handover Documentation Suite
+
+### Goals
+
+- Consolidate the Codex-built codebase, Alibaba Cloud ECS/OSS runtime state,
+  SSH onboarding steps, and operational guardrails for handover to the Mist
+  Architect team and their AI coding agents.
+- Record the 2026-10-31 Let's Encrypt certificate renewal and align stale
+  baseline markers across top-level agent instructions.
+
+### Changes
+
+- Added `docs/PROJECT_HANDOVER_CN.md` covering AI quick-start prompt, ECS SSH
+  key setup and health checks, Alibaba Cloud ECS/OSS/Nginx/Certbot topology,
+  certificate ICP guardrails, GitHub Actions CI/CD secrets, repository
+  documentation map, and out-of-band credential handover checklist.
+- Updated `AGENTS.md`, `docs/AGENT_HANDOFF.md`, `docs/RELEASE_WORKFLOW.md`,
+  and `docs/CICD.md` to reflect active release `20260707173800-02b2c99`, the
+  2026-10-31 certificate renewal (expiry `2027-01-29`), and unfiled alias
+  domain constraints.
+
+### Verification
+
+- `git diff --check`: passed.
+- Confirmed zero secrets, SSH private keys, or Basic Auth passwords are
+  present in tracked files.
+
+## 2026-10-31 / Expired HTTPS Certificate Renewal
+
+### Problem
+
+- Browsers showed `https://mist-arch.com` as not secure. The Let's Encrypt
+  certificate `mist-arch.com` expired on 2026-10-06.
+- Certbot's timer had been running, but every renewal failed with
+  "Some challenges have failed".
+
+### Cause
+
+- The certificate also covered `mist.archi`, `www.mist.archi`,
+  `hilarchitects.com`, and `www.hilarchitects.com`. These domains have no
+  Alibaba Cloud ICP filing, so Alibaba Cloud returns `403 Non-compliance ICP
+  Filing` on port 80 and resets port 443 before traffic reaches Nginx.
+- HTTP-01 validation for those four names could never pass, so the whole
+  certificate could not renew.
+
+### Changes (ECS host, no code change)
+
+- Backed up `/etc/letsencrypt` and `/etc/nginx` to
+  `/root/letsencrypt-backup-20261031203100.tgz`.
+- Reissued certificate `mist-arch.com` (same name and paths) for
+  `mist-arch.com`, `www.mist-arch.com`, and `preview.mist-arch.com` only.
+  New expiry: 2027-01-29.
+- Added renew hook `systemctl reload nginx`. Nginx config is unchanged.
+- Added a new deploy SSH public key for a second workstation to
+  `deploy`'s `authorized_keys`.
+
+### Verification
+
+- `nginx -t` passed and Nginx was reloaded.
+- Live certificate on all three hosts serves the new 2027-01-29 expiry:
+  `mist-arch.com/zh` 200, `www.mist-arch.com/zh` 301 to apex,
+  `preview.mist-arch.com/zh` 401 without Basic Auth.
+- `certbot renew --dry-run --no-random-sleep-on-renew`: all simulated
+  renewals succeeded.
+
+### Open
+
+- The four alias domains stay unreachable until they get an Alibaba Cloud ICP
+  filing or are redirected from a host outside mainland China.
+
 ## 2026-07-08 / SEO and GEO Production Release
 
 ### Goals

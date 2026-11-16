@@ -1,6 +1,6 @@
 # Release Workflow
 
-Last updated: 2026-07-08, Asia/Shanghai.
+Last updated: 2026-11-16, Asia/Shanghai.
 
 This is the operating workflow for Mist Architect website changes.
 
@@ -89,6 +89,10 @@ Rules:
 
 Goal: publish only the version approved in preview.
 
+Prerequisite: ensure your authorized SSH key is configured at
+`$HOME/.ssh/mist_aliyun_ed25519` (`chmod 600`). For new workstation setup, see
+`docs/PROJECT_HANDOVER_CN.md` §2.
+
 Process:
 
 1. Confirm the exact preview release id on ECS:
@@ -146,11 +150,12 @@ Rules:
   preview deployment and client review.
 - Do not deploy a local dirty worktree directly to production.
 - Record production promotions in `docs/DEVELOPMENT_LOG.md` and update
-  the current release markers in `docs/AGENT_HANDOFF.md` / `docs/CICD.md`.
+  the current release markers in `AGENTS.md`, `docs/AGENT_HANDOFF.md`,
+  `docs/RELEASE_WORKFLOW.md`, and `docs/CICD.md`.
 
 ## 4. Current Baseline
 
-As of 2026-07-08:
+As of 2026-11-16:
 
 ```text
 Canonical source branch: main

@@ -295,7 +295,7 @@ Canonical production:
 https://mist-arch.com
 ```
 
-Production aliases:
+Production aliases (configured in Nginx; `mist.archi` and `hilarchitects.com` are currently blocked at Alibaba Cloud edge pending ICP filing — see HTTPS note below):
 
 ```text
 https://www.mist-arch.com       -> https://mist-arch.com
@@ -344,5 +344,15 @@ Conclusion: success
 HTTPS:
 
 - Certbot / Let's Encrypt certificate name: `mist-arch.com`.
-- Certificate currently covers all production aliases plus `preview.mist-arch.com`.
-- Certbot timer is enabled for automatic renewal.
+- Since 2026-10-31 the certificate covers only `mist-arch.com`,
+  `www.mist-arch.com`, and `preview.mist-arch.com` (expires 2027-01-29).
+- `mist.archi`, `www.mist.archi`, `hilarchitects.com`, and
+  `www.hilarchitects.com` are no longer on the certificate. They have no
+  Alibaba Cloud ICP filing, so Alibaba Cloud blocks them on 80/443 ("Non-compliance
+  ICP Filing"). Leaving them on the certificate made every HTTP-01 renewal fail,
+  and the certificate expired on 2026-10-06. Do not add them back unless they
+  are filed with Alibaba Cloud or served from a host outside mainland China.
+- Certbot timer is enabled for automatic renewal (nginx authenticator, renew
+  hook `systemctl reload nginx`).
+- Check renewal health with `sudo certbot certificates` and
+  `sudo certbot renew --dry-run` on the ECS host.

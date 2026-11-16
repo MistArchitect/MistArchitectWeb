@@ -1,10 +1,13 @@
 # Mist Architect Agent Handoff
 
-Last updated: 2026-07-08, Asia/Shanghai.
+Last updated: 2026-11-16, Asia/Shanghai.
 
 This handoff is the source-of-truth briefing for developers and coding agents
 taking over the Mist Architect / 岚·建筑设计 website. It summarizes the current
 repo shape, active runtime model, deployment state, and known open decisions.
+For the full Chinese owner & AI onboarding guide (including SSH key provisioning,
+cloud topology diagram, and out-of-band credential checklist), see
+`docs/PROJECT_HANDOVER_CN.md`.
 
 ## 1. Current Project State
 
@@ -93,13 +96,16 @@ Journal hash state:
 
 ```text
 AGENTS.md                              Agent rules and local verification
+CONTEXT.md                             SEO/snippet terminology and copy boundaries
 README.md                              Project overview and run commands
 DESIGN.md                              Visual and interaction direction
+docs/PROJECT_HANDOVER_CN.md            Chinese owner & AI handover manual (SSH/Cloud)
 docs/RELEASE_WORKFLOW.md              Local -> Preview -> Production flow
 docs/CICD.md                           GitHub Actions and deployment notes
 docs/SEO.md                            Technical SEO implementation and search submission notes
 docs/GEO_PLAN.md                       AI-search visibility, crawler policy, and citation monitoring
 docs/IMAGE_PIPELINE.md                 OSS image pipeline and CDN guard rails
+docs/GSAP_ANIMATIONS.md                GSAP ScrollTrigger + Lenis motion patterns
 docs/DEPLOYMENT_PLAN.md                Alibaba Cloud architecture plan
 docs/DEVELOPMENT_LOG.md                Chronological implementation log
 
@@ -113,6 +119,7 @@ src/components/featured-project-field.tsx
 src/components/journal-list.tsx        Journal hash targets and images
 src/components/oss-picture.tsx         Responsive OSS <picture> wrapper
 src/lib/media.ts                       OSS URL, layout, and compression helpers
+src/lib/seo.ts                         Metadata, canonical/hreflang, and JSON-LD helpers
 src/app/globals.css                    Global visual system and page layouts
 
 .github/workflows/ci.yml               Typecheck/lint/build/e2e workflow
@@ -233,34 +240,50 @@ PREVIEW_AUTH_PASSWORD
 
 Never commit or echo secret values into docs or logs.
 
-## 6. Deployment State
+## 6. Deployment State & SSH Access
 
 Provider:
 
 ```text
-Alibaba Cloud ECS
+Alibaba Cloud ECS (Region: cn-shenzhen)
 ```
 
-Host:
+Host & SSH convention:
 
 ```text
-47.106.120.253
+Host: 47.106.120.253
+Port: 22
+User: deploy (app/PM2/release management; Nginx/Certbot changes require sudo/root)
+Expected local private key path: ~/.ssh/mist_aliyun_ed25519 (chmod 600)
 ```
+
+New maintainers should either generate their own Ed25519 keypair at
+`~/.ssh/mist_aliyun_ed25519` and have the public key appended to
+`/home/deploy/.ssh/authorized_keys` on ECS, or place the handed-over deploy key
+there out-of-band (never commit SSH keys to Git). See `docs/PROJECT_HANDOVER_CN.md` §2.
 
 Runtime:
 
 - OS: Ubuntu 22.04 LTS based setup.
-- Node: `24.14.1` under the `deploy` user via nvm.
+- Node: `24.14.1` under the `deploy` user via nvm (`export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh"`).
 - Process manager: PM2.
 - Web server: Nginx.
 - App user: `deploy`.
 
-Public hosts:
+Public hosts & HTTPS state:
 
 ```text
-https://mist-arch.com
-https://preview.mist-arch.com  (Basic Auth protected)
+https://mist-arch.com          (Canonical production; www -> apex 301; / -> /zh 308)
+https://preview.mist-arch.com  (Basic Auth protected + X-Robots-Tag: noindex)
 ```
+
+- Certbot Let's Encrypt certificate `mist-arch.com` was renewed on `2026-10-31`
+  (expires `2027-01-29`, auto-renews via systemd timer with `systemctl reload nginx`).
+- It covers **only** `mist-arch.com`, `www.mist-arch.com`, and `preview.mist-arch.com`.
+- Unfiled alias domains (`mist.archi`, `www.mist.archi`, `hilarchitects.com`,
+  `www.hilarchitects.com`) were removed from the certificate because Alibaba Cloud
+  blocks unfiled domains on ports 80/443 (`403 Non-compliance ICP Filing`), which
+  caused HTTP-01 renewals to fail. Do **not** add them back unless ICP-filed.
 
 Current release pointers as of this handoff:
 
@@ -362,7 +385,11 @@ ICP filing value. Do not invent one.
   or keep e2e limited to `ci.yml` for faster preview deployments.
 - Keep production promotion manual until the project owner approves an
   automated release policy.
-- Update release IDs in this file and `docs/CICD.md` whenever preview or
+- Review and delete the three legacy remote branches (`origin/codex/issue-2-about-snippet`,
+  `origin/codex/issue-2-bing-seo-metadata`, `origin/codex/issue-4-readme-about`)
+  once confirmed unneeded, keeping only `main` and `preview/home-featured-projects`.
+- Update release IDs in `AGENTS.md`, `docs/AGENT_HANDOFF.md`,
+  `docs/RELEASE_WORKFLOW.md`, and `docs/CICD.md` whenever preview or
   production is promoted.
 
 ## 10. Operational Rules
